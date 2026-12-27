@@ -1,73 +1,104 @@
 # ivan-skills
 
-Open-source [Agent Skills](https://agentskills.io) and zero-dependency CLI wrappers by Ivan Zheng ([@ceoivanthinks](https://x.com/ceoivanthinks), [ivanthinks.vercel.app](https://ivanthinks.vercel.app)).
+```bash
+npx skills add ceoivanthinks/ivan-skills --skill fxtwitter-wrap
+```
 
-Each skill is a folder with a `SKILL.md` file: when to use it, which command to run, and the guardrails. The matching CLI uses only the Python 3 standard library, so an agent can run one command instead of assembling API URLs.
+Open-source [Agent Skills](https://agentskills.io) by Ivan Zheng ([@ceoivanthinks](https://x.com/ceoivanthinks)).
 
-The repository layout follows [anthropics/skills](https://github.com/anthropics/skills): kebab-case skill folders under `skills/`, a Claude Code plugin marketplace in `.claude-plugin/marketplace.json`, and a starter [`template/SKILL.md`](template/SKILL.md) for new skills.
+`fxtwitter-wrap` reads public X/Twitter posts, media URLs, X Articles, and public user profiles through the [FxTwitter API](https://api.fxtwitter.com) without OAuth or X API quota. The bundled CLI uses only the Python 3 standard library.
+
+## Install
+
+One-line install:
+
+```bash
+npx skills add ceoivanthinks/ivan-skills --skill fxtwitter-wrap
+```
+
+Global install:
+
+```bash
+npx skills add ceoivanthinks/ivan-skills --skill fxtwitter-wrap -g
+```
+
+Install for a specific agent:
+
+```bash
+npx skills add ceoivanthinks/ivan-skills --skill fxtwitter-wrap -a claude-code
+npx skills add ceoivanthinks/ivan-skills --skill fxtwitter-wrap -a cursor
+```
+
+Claude Code plugin marketplace:
+
+```bash
+/plugin marketplace add ceoivanthinks/ivan-skills
+/plugin install fxtwitter-wrap@ivan-skills
+```
 
 ## Skills
 
 | Skill | What it does |
 | --- | --- |
-| [`fxtwitter`](skills/fxtwitter/) | Read public X/Twitter posts, media URLs, X Articles, and public user profiles through the FxTwitter API without OAuth |
+| [`fxtwitter-wrap`](fxtwitter-wrap/) | Read public X/Twitter posts, media URLs, X Articles, and public user profiles through the FxTwitter API without OAuth |
 
-## Quick install
+## Repository layout
 
-### Claude Code
-
-Register this repository as a plugin marketplace, then install the skill:
-
-```bash
-/plugin marketplace add ceoivanthinks/ivan-skills
-/plugin install fxtwitter@ivan-skills
+```text
+ivan-skills/
+├── README.md
+├── LICENSE
+├── .gitignore
+├── .claude-plugin/
+│   └── marketplace.json
+└── fxtwitter-wrap/
+    ├── SKILL.md
+    ├── scripts/
+    │   └── fxtwitter.py
+    ├── references/
+    │   └── api-and-output.md
+    └── tests/
+        ├── test_fxtwitter.py
+        └── test_skill.py
 ```
 
-### Cursor
+There is no repository-root `SKILL.md`. `npx skills` discovers the top-level `fxtwitter-wrap/SKILL.md` skill directory.
 
-From the project where you want the skill available:
+## CLI quick reference
 
-```bash
-mkdir -p .cursor/skills
-cp -R /path/to/ivan-skills/skills/fxtwitter .cursor/skills/fxtwitter
-```
-
-### Codex
+Standalone usage from the repository root:
 
 ```bash
-mkdir -p ~/.codex/skills
-cp -R /path/to/ivan-skills/skills/fxtwitter ~/.codex/skills/fxtwitter
+python3 fxtwitter-wrap/scripts/fxtwitter.py status https://x.com/dotey/status/2134778081307173318
+python3 fxtwitter-wrap/scripts/fxtwitter.py status 2134778081307173318 --json
+python3 fxtwitter-wrap/scripts/fxtwitter.py status 2134778081307173318 -t en --json
+python3 fxtwitter-wrap/scripts/fxtwitter.py user elonmusk
+python3 fxtwitter-wrap/scripts/fxtwitter.py user @elonmusk --json
 ```
 
-### Standalone CLI
+`status` accepts `x.com`, `twitter.com`, `fxtwitter.com`, and `vxtwitter.com` post links, or a bare numeric ID.
 
-```bash
-git clone https://github.com/ceoivanthinks/ivan-skills.git
-cd ivan-skills
-mkdir -p ~/.local/bin
-chmod +x skills/fxtwitter/scripts/fxtwitter.py
-ln -sf "$(pwd)/skills/fxtwitter/scripts/fxtwitter.py" ~/.local/bin/fxtwitter
-fxtwitter status https://x.com/dotey/status/2134778081307173318
-```
+`user` wants a handle, with or without a leading `@`.
 
-If `~/.local/bin` is not on `PATH`, run the script directly:
+`-t`/`--translate` requests a translation. The translated text appears under `tweet.translation` in JSON output. Plain output still shows the original post text.
 
-```bash
-python3 skills/fxtwitter/scripts/fxtwitter.py status 2134778081307173318 --json
-```
+Each request uses a 15 second internal timeout.
 
-See [`skills/fxtwitter/README.md`](skills/fxtwitter/README.md) for full `fxtwitter` usage.
+- A malformed link or ID exits with code `2`.
+- A failed HTTP or network request exits with code `1`, with the message on stderr.
 
-## Creating a skill
-
-Copy [`template/SKILL.md`](template/SKILL.md) into `skills/<kebab-case-name>/SKILL.md`. The folder name must match the `name` field in the YAML frontmatter.
+See [`fxtwitter-wrap/SKILL.md`](fxtwitter-wrap/SKILL.md) for agent workflow and [`fxtwitter-wrap/references/api-and-output.md`](fxtwitter-wrap/references/api-and-output.md) for JSON notes and X Article extraction.
 
 ## Tests
 
 ```bash
-python3 -m unittest discover -s tests -v
+python3 -m unittest discover -s fxtwitter-wrap/tests -v
 ```
+
+## Attribution
+
+Post, article, media, and profile data come from the public FxTwitter API at [https://api.fxtwitter.com](https://api.fxtwitter.com).
 
 ## License
 
-[MIT](LICENSE) © 2026 Ivan Zheng
+[MIT](LICENSE) © 2026 Ivan Zheng (@ceoivanthinks)

@@ -12,13 +12,7 @@ import urllib.error
 from pathlib import Path
 from unittest.mock import patch
 
-SCRIPT = (
-    Path(__file__).resolve().parents[1]
-    / "skills"
-    / "fxtwitter"
-    / "scripts"
-    / "fxtwitter.py"
-)
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "fxtwitter.py"
 
 
 def load_cli():
@@ -374,6 +368,10 @@ class CliParserTests(unittest.TestCase):
         self.assertIn("--translate", help_text)
         self.assertIn("-t", help_text)
         self.assertIn("--json", help_text)
+
+    def test_timeout_is_15_seconds(self):
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn("timeout=15", source)
 
 
 if __name__ == "__main__":
