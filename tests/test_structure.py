@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Structural checks for the ivan-skills marketplace and skill folders."""
+"""Structural checks for the flat fxtwitter repository layout."""
 
 from __future__ import annotations
 
@@ -10,9 +10,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MARKETPLACE = ROOT / ".claude-plugin" / "marketplace.json"
-SKILLS_DIR = ROOT / "skills"
-KEBAB_CASE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+SKILL_MD = ROOT / "SKILL.md"
 FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
+REQUIRED_ROOT_FILES = (
+    "SKILL.md",
+    "scripts/fxtwitter.py",
+    "README.md",
+    "LICENSE",
+    ".claude-plugin/marketplace.json",
+)
 
 
 def parse_frontmatter(text: str) -> dict[str, str]:
@@ -53,56 +59,64 @@ def parse_frontmatter(text: str) -> dict[str, str]:
     return data
 
 
+class FlatLayoutTests(unittest.TestCase):
+    def test_required_root_files_exist(self):
+        for relative in REQUIRED_ROOT_FILES:
+            path = ROOT / relative
+            self.assertTrue(path.is_file(), f"missing {relative}")
+
+    def test_skills_and_template_directories_are_absent(self):
+        self.assertFalse((ROOT / "skills").exists(), "skills/ must not exist")
+        self.assertFalse((ROOT / "template").exists(), "template/ must not exist")
+
+    def test_skill_frontmatter_names_fxtwitter(self):
+        frontmatter = parse_frontmatter(SKILL_MD.read_text(encoding="utf-8"))
+        self.assertEqual(frontmatter.get("name"), "fxtwitter")
+        self.assertTrue(frontmatter.get("description", "").strip())
+        self.assertEqual(frontmatter.get("license"), "MIT")
+
+    def test_skill_script_paths_are_relative_to_root(self):
+        text = SKILL_MD.read_text(encoding="utf-8")
+        self.assertIn("scripts/fxtwitter.py", text)
+        self.assertNotIn("skills/fxtwitter", text)
+
+
 class MarketplaceStructureTests(unittest.TestCase):
     def test_marketplace_json_is_valid(self):
         self.assertTrue(MARKETPLACE.is_file(), f"missing {MARKETPLACE}")
         payload = json.loads(MARKETPLACE.read_text(encoding="utf-8"))
         self.assertIsInstance(payload, dict)
-        self.assertEqual(payload.get("name"), "ivan-skills")
-        self.assertIsInstance(payload.get("plugins"), list)
-        self.assertGreater(len(payload["plugins"]), 0)
+        self.assertEqual(payload.get("name"), "fxtwitter")
         owner = payload.get("owner") or {}
+        self.assertEqual(owner.get("name"), "Ivan Zheng")
+        self.assertEqual(owner.get("url"), "https://x.com/ceoivanthinks")
         self.assertNotIn("email", owner)
+        plugins = payload.get("plugins")
+        self.assertIsInstance(plugins, list)
+        self.assertEqual(len(plugins), 1)
 
-    def test_marketplace_skill_paths_exist(self):
+    def test_marketplace_plugin_points_at_repo_root(self):
         payload = json.loads(MARKETPLACE.read_text(encoding="utf-8"))
-        listed: list[str] = []
-        for plugin in payload["plugins"]:
-            skills = plugin.get("skills") or []
-            self.assertIsInstance(skills, list)
-            listed.extend(skills)
-        self.assertGreater(len(listed), 0)
-        for skill_path in listed:
-            resolved = (ROOT / skill_path).resolve()
-            self.assertTrue(
-                resolved.is_dir(),
-                f"marketplace skill path does not exist: {skill_path}",
-            )
-            self.assertTrue(
-                (resolved / "SKILL.md").is_file(),
-                f"marketplace skill path is missing SKILL.md: {skill_path}",
-            )
+        plugin = payload["plugins"][0]
+        self.assertEqual(plugin.get("name"), "fxtwitter")
+        self.assertEqual(plugin.get("source"), "./")
+        self.assertEqual(plugin.get("skills"), ["./"])
+        self.assertEqual(plugin.get("license"), "MIT")
+        self.assertEqual(
+            plugin.get("homepage"),
+            "https://github.com/ceoivanthinks/fxtwitter",
+        )
+        self.assertEqual(
+            plugin.get("repository"),
+            "https://github.com/ceoivanthinks/fxtwitter",
+        )
+        serialized = MARKETPLACE.read_text(encoding="utf-8")
+        self.assertIn("./", serialized)
+        self.assertIn("ceoivanthinks/fxtwitter", serialized)
 
-
-class SkillFrontmatterTests(unittest.TestCase):
-    def test_skill_folders_have_matching_frontmatter(self):
-        skill_files = sorted(SKILLS_DIR.glob("*/SKILL.md"))
-        self.assertGreater(len(skill_files), 0)
-        for skill_md in skill_files:
-            folder = skill_md.parent.name
-            self.assertRegex(folder, KEBAB_CASE, f"{folder} is not kebab-case")
-            frontmatter = parse_frontmatter(skill_md.read_text(encoding="utf-8"))
-            name = frontmatter.get("name", "")
-            description = frontmatter.get("description", "")
-            self.assertEqual(
-                name,
-                folder,
-                f"{skill_md} name {name!r} does not match folder {folder!r}",
-            )
-            self.assertTrue(
-                description.strip(),
-                f"{skill_md} is missing a non-empty description",
-            )
+        resolved = (ROOT / plugin["skills"][0]).resolve()
+        self.assertTrue(resolved.is_dir())
+        self.assertTrue((resolved / "SKILL.md").is_file())
 
 
 if __name__ == "__main__":

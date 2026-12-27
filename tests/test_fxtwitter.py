@@ -12,13 +12,7 @@ import urllib.error
 from pathlib import Path
 from unittest.mock import patch
 
-SCRIPT = (
-    Path(__file__).resolve().parents[1]
-    / "skills"
-    / "fxtwitter"
-    / "scripts"
-    / "fxtwitter.py"
-)
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "fxtwitter.py"
 
 
 def load_cli():
