@@ -18,7 +18,13 @@ SKILL_DIR = ROOT / "fxtwitter-wrap"
 SKILL_MD = SKILL_DIR / "SKILL.md"
 SCRIPT = SKILL_DIR / "scripts" / "fxtwitter.py"
 REFERENCE = SKILL_DIR / "references" / "api-and-output.md"
+OPENAI_YAML = SKILL_DIR / "agents" / "openai.yaml"
 MARKETPLACE = ROOT / ".claude-plugin" / "marketplace.json"
+README = ROOT / "README.md"
+README_ZH = ROOT / "README.zh-CN.md"
+CHINESE = re.compile(r"[\u4e00-\u9fff]")
+SIMPLIFIED_CHINESE = "\u7b80\u4f53\u4e2d\u6587"
+NPX_INSTALL = "npx skills add ceoivanthinks/ivan-skills --skill fxtwitter-wrap"
 ALLOWED_KEYS = {"name", "description", "license", "compatibility"}
 KEBAB_CASE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 FRONTMATTER = re.compile(r"^---\n(.*?)\n---", re.DOTALL)
@@ -139,6 +145,117 @@ class SkillCreatorValidationTests(unittest.TestCase):
         self.assertIn("exit", text.lower())
 
 
+def parse_openai_yaml(text: str) -> dict:
+    if yaml is not None:
+        data = yaml.safe_load(text)
+    else:
+        data = _parse_nested_yaml(text)
+    if not isinstance(data, dict):
+        raise ValueError("openai.yaml must be a YAML mapping")
+    return data
+
+
+def _parse_nested_yaml(raw: str) -> dict:
+    root: dict = {}
+    stack: list[tuple[int, dict]] = [(-1, root)]
+    for line in raw.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        indent = len(line) - len(line.lstrip(" "))
+        if ":" not in line:
+            raise ValueError(f"invalid openai.yaml line: {line}")
+        key, value = line.split(":", 1)
+        key = key.strip()
+        value = value.strip()
+        while stack and indent <= stack[-1][0]:
+            stack.pop()
+        parent = stack[-1][1]
+        if not value:
+            child: dict = {}
+            parent[key] = child
+            stack.append((indent, child))
+            continue
+        if (value.startswith('"') and value.endswith('"')) or (
+            value.startswith("'") and value.endswith("'")
+        ):
+            parent[key] = value[1:-1]
+        elif value in {"true", "True"}:
+            parent[key] = True
+        elif value in {"false", "False"}:
+            parent[key] = False
+        else:
+            parent[key] = value
+    return root
+
+
+class OpenAIMetadataTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.exists = OPENAI_YAML.is_file()
+        cls.text = OPENAI_YAML.read_text(encoding="utf-8") if cls.exists else ""
+        cls.data = parse_openai_yaml(cls.text) if cls.exists else {}
+
+    def test_openai_yaml_exists(self):
+        self.assertTrue(OPENAI_YAML.is_file(), f"missing {OPENAI_YAML}")
+
+    def test_openai_yaml_parses_as_mapping(self):
+        self.assertTrue(self.exists, f"missing {OPENAI_YAML}")
+        self.assertIsInstance(self.data, dict)
+        self.assertIn("interface", self.data)
+        self.assertIn("policy", self.data)
+        self.assertIsInstance(self.data["interface"], dict)
+        self.assertIsInstance(self.data["policy"], dict)
+
+    def test_interface_display_name(self):
+        interface = self.data.get("interface") or {}
+        self.assertEqual(interface.get("display_name"), "FxTwitter Wrap")
+
+    def test_interface_short_description_length(self):
+        interface = self.data.get("interface") or {}
+        short_description = interface.get("short_description", "")
+        self.assertIsInstance(short_description, str)
+        self.assertGreaterEqual(len(short_description), 25)
+        self.assertLessEqual(len(short_description), 64)
+        self.assertEqual(
+            short_description,
+            "Read public X posts, media, articles, and profiles",
+        )
+
+    def test_interface_default_prompt_mentions_skill(self):
+        interface = self.data.get("interface") or {}
+        default_prompt = interface.get("default_prompt", "")
+        self.assertIsInstance(default_prompt, str)
+        self.assertIn("$fxtwitter-wrap", default_prompt)
+        self.assertEqual(
+            default_prompt,
+            "Use $fxtwitter-wrap to read this public X post and extract its text and media URLs.",
+        )
+
+    def test_policy_allow_implicit_invocation_is_true(self):
+        policy = self.data.get("policy") or {}
+        self.assertIs(policy.get("allow_implicit_invocation"), True)
+
+    def test_openai_yaml_quotes_strings_and_leaves_keys_unquoted(self):
+        self.assertTrue(self.exists, f"missing {OPENAI_YAML}")
+        for line in self.text.splitlines():
+            stripped = line.strip()
+            if not stripped or stripped.startswith("#") or ":" not in stripped:
+                continue
+            key, value = stripped.split(":", 1)
+            self.assertFalse(
+                key.startswith(("'", '"')),
+                f"quoted key in openai.yaml: {stripped}",
+            )
+            value = value.strip()
+            if not value or value in {"true", "false"}:
+                continue
+            self.assertTrue(
+                (value.startswith('"') and value.endswith('"'))
+                or (value.startswith("'") and value.endswith("'")),
+                f"unquoted string value in openai.yaml: {stripped}",
+            )
+
+
 class RepositoryLayoutTests(unittest.TestCase):
     def test_old_layout_is_gone(self):
         self.assertFalse((ROOT / "skills").exists())
@@ -149,9 +266,11 @@ class RepositoryLayoutTests(unittest.TestCase):
     def test_required_root_files_exist(self):
         for relative in (
             "README.md",
+            "README.zh-CN.md",
             "LICENSE",
             ".gitignore",
             ".claude-plugin/marketplace.json",
+            "fxtwitter-wrap/agents/openai.yaml",
         ):
             self.assertTrue((ROOT / relative).is_file(), f"missing {relative}")
 
@@ -181,33 +300,69 @@ class RepositoryLayoutTests(unittest.TestCase):
         self.assertTrue(resolved.is_file())
 
     def test_readme_leads_with_npx_install(self):
-        readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn(
-            "npx skills add ceoivanthinks/ivan-skills --skill fxtwitter-wrap",
-            readme,
-        )
-        self.assertIn(
-            "npx skills add ceoivanthinks/ivan-skills --skill fxtwitter-wrap -g",
-            readme,
-        )
+        readme = README.read_text(encoding="utf-8")
+        self.assertIn(NPX_INSTALL, readme)
+        self.assertIn(f"{NPX_INSTALL} -g", readme)
         self.assertIn("https://api.fxtwitter.com", readme)
         self.assertIn("MIT", readme)
+        self.assertIn(f"English | [{SIMPLIFIED_CHINESE}](README.zh-CN.md)", readme)
 
-    def test_repo_text_files_are_english(self):
-        chinese = re.compile(r"[\u4e00-\u9fff]")
-        for path in ROOT.rglob("*"):
-            if not path.is_file():
-                continue
-            if ".git" in path.parts:
-                continue
-            if path.suffix.lower() not in {".md", ".py", ".json", ".txt", ""} and path.name not in {
-                "LICENSE",
-                ".gitignore",
+    def test_readme_has_bilingual_intro_and_agent_install(self):
+        readme = README.read_text(encoding="utf-8")
+        self.assertIsNotNone(CHINESE.search(readme), "README.md is missing a Chinese introduction")
+        self.assertIn("fxtwitter-wrap", readme)
+        self.assertRegex(readme, r"(?i)reads public X")
+        for needle in (
+            "codex",
+            "ChatGPT Dots",
+            "Meta Muse",
+            "Muse Code",
+            f"{NPX_INSTALL} -a codex",
+            f"{NPX_INSTALL} -a claude-code",
+            f"{NPX_INSTALL} -a cursor",
+            f"{NPX_INSTALL} -a openclaw",
+            "agents/openai.yaml",
+            "README.zh-CN.md",
+        ):
+            self.assertIn(needle, readme)
+
+    def test_readme_zh_cn_exists_with_chinese_and_npx(self):
+        self.assertTrue(README_ZH.is_file(), f"missing {README_ZH}")
+        readme_zh = README_ZH.read_text(encoding="utf-8")
+        self.assertIsNotNone(CHINESE.search(readme_zh), "README.zh-CN.md has no Chinese content")
+        self.assertIn(NPX_INSTALL, readme_zh)
+        self.assertIn(f"[English](README.md) | {SIMPLIFIED_CHINESE}", readme_zh)
+        for needle in (
+            "codex",
+            "ChatGPT Dots",
+            "Meta Muse",
+            "Claude Code",
+            "Cursor",
+            "OpenClaw",
+            "MIT",
+            "https://api.fxtwitter.com",
+        ):
+            self.assertIn(needle, readme_zh)
+
+    def test_skill_internals_are_english(self):
+        english_only = [MARKETPLACE]
+        for path in SKILL_DIR.rglob("*"):
+            if path.is_file():
+                english_only.append(path)
+        for path in english_only:
+            if path.suffix.lower() not in {
+                ".md",
+                ".py",
+                ".json",
+                ".txt",
+                ".yaml",
+                ".yml",
+                "",
             }:
                 continue
             text = path.read_text(encoding="utf-8")
             self.assertIsNone(
-                chinese.search(text),
+                CHINESE.search(text),
                 f"Chinese text found in {path.relative_to(ROOT)}",
             )
 

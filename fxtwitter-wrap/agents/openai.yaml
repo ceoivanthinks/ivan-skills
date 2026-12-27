@@ -1,0 +1,6 @@
+interface:
+  display_name: "FxTwitter Wrap"
+  short_description: "Read public X posts, media, articles, and profiles"
+  default_prompt: "Use $fxtwitter-wrap to read this public X post and extract its text and media URLs."
+policy:
+  allow_implicit_invocation: true
