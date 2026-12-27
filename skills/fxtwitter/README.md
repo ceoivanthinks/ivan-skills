@@ -6,18 +6,11 @@ The CLI uses only the Python standard library. It talks to the legacy FxTwitter 
 
 ## Install
 
-Clone [ivan-skills](https://github.com/ceoivanthinks/ivan-skills), then copy this skill folder into the directory your agent loads.
-
-```bash
-git clone https://github.com/ceoivanthinks/ivan-skills.git
-cd ivan-skills
-```
-
 ### Claude Code
 
 ```bash
-mkdir -p ~/.claude/skills
-cp -R skills/fxtwitter ~/.claude/skills/fxtwitter
+/plugin marketplace add ceoivanthinks/ivan-skills
+/plugin install fxtwitter@ivan-skills
 ```
 
 ### Cursor
@@ -33,12 +26,14 @@ cp -R /path/to/ivan-skills/skills/fxtwitter .cursor/skills/fxtwitter
 
 ```bash
 mkdir -p ~/.codex/skills
-cp -R skills/fxtwitter ~/.codex/skills/fxtwitter
+cp -R /path/to/ivan-skills/skills/fxtwitter ~/.codex/skills/fxtwitter
 ```
 
 ### CLI symlink
 
 ```bash
+git clone https://github.com/ceoivanthinks/ivan-skills.git
+cd ivan-skills
 mkdir -p ~/.local/bin
 chmod +x skills/fxtwitter/scripts/fxtwitter.py
 ln -sf "$(pwd)/skills/fxtwitter/scripts/fxtwitter.py" ~/.local/bin/fxtwitter
@@ -120,4 +115,4 @@ Use the official X API, or an X connector, for search, threads and conversations
 
 ## License
 
-MIT © 2026 Ivan Zheng ([@ceoivanthinks](https://x.com/ceoivanthinks))
+MIT. Complete terms in [LICENSE.txt](LICENSE.txt). Copyright (c) 2026 Ivan Zheng ([@ceoivanthinks](https://x.com/ceoivanthinks))

@@ -8,6 +8,7 @@ description: >-
   and wants the post text, image or video URLs, article body, translation,
   or profile. Do not use for search, threads or conversations, likes,
   reposts, bookmarks, DMs, or posting.
+license: MIT
 ---
 
 # FxTwitter Public X Reader

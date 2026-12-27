@@ -4,6 +4,8 @@ Open-source [Agent Skills](https://agentskills.io) and zero-dependency CLI wrapp
 
 Each skill is a folder with a `SKILL.md` file: when to use it, which command to run, and the guardrails. The matching CLI uses only the Python 3 standard library, so an agent can run one command instead of assembling API URLs.
 
+The repository layout follows [anthropics/skills](https://github.com/anthropics/skills): kebab-case skill folders under `skills/`, a Claude Code plugin marketplace in `.claude-plugin/marketplace.json`, and a starter [`template/SKILL.md`](template/SKILL.md) for new skills.
+
 ## Skills
 
 | Skill | What it does |
@@ -12,18 +14,13 @@ Each skill is a folder with a `SKILL.md` file: when to use it, which command to 
 
 ## Quick install
 
-Clone this repository, then copy the skill folder into the directory your agent loads.
-
-```bash
-git clone https://github.com/ceoivanthinks/ivan-skills.git
-cd ivan-skills
-```
-
 ### Claude Code
 
+Register this repository as a plugin marketplace, then install the skill:
+
 ```bash
-mkdir -p ~/.claude/skills
-cp -R skills/fxtwitter ~/.claude/skills/fxtwitter
+/plugin marketplace add ceoivanthinks/ivan-skills
+/plugin install fxtwitter@ivan-skills
 ```
 
 ### Cursor
@@ -39,15 +36,17 @@ cp -R /path/to/ivan-skills/skills/fxtwitter .cursor/skills/fxtwitter
 
 ```bash
 mkdir -p ~/.codex/skills
-cp -R skills/fxtwitter ~/.codex/skills/fxtwitter
+cp -R /path/to/ivan-skills/skills/fxtwitter ~/.codex/skills/fxtwitter
 ```
 
 ### Standalone CLI
 
 ```bash
+git clone https://github.com/ceoivanthinks/ivan-skills.git
+cd ivan-skills
 mkdir -p ~/.local/bin
-ln -sf "$(pwd)/skills/fxtwitter/scripts/fxtwitter.py" ~/.local/bin/fxtwitter
 chmod +x skills/fxtwitter/scripts/fxtwitter.py
+ln -sf "$(pwd)/skills/fxtwitter/scripts/fxtwitter.py" ~/.local/bin/fxtwitter
 fxtwitter status https://x.com/dotey/status/2134778081307173318
 ```
 
@@ -58,6 +57,10 @@ python3 skills/fxtwitter/scripts/fxtwitter.py status 2134778081307173318 --json
 ```
 
 See [`skills/fxtwitter/README.md`](skills/fxtwitter/README.md) for full `fxtwitter` usage.
+
+## Creating a skill
+
+Copy [`template/SKILL.md`](template/SKILL.md) into `skills/<kebab-case-name>/SKILL.md`. The folder name must match the `name` field in the YAML frontmatter.
 
 ## Tests
 
