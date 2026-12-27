@@ -1,3 +1,5 @@
+English | [简体中文](README.zh-CN.md)
+
 # ivan-skills
 
 ```bash
@@ -6,27 +8,56 @@ npx skills add ceoivanthinks/ivan-skills --skill fxtwitter-wrap
 
 Open-source [Agent Skills](https://agentskills.io) by Ivan Zheng ([@ceoivanthinks](https://x.com/ceoivanthinks)).
 
-`fxtwitter-wrap` reads public X/Twitter posts, media URLs, X Articles, and public user profiles through the [FxTwitter API](https://api.fxtwitter.com) without OAuth or X API quota. The bundled CLI uses only the Python 3 standard library.
+`ivan-skills` is a public collection of Agent Skills. `fxtwitter-wrap` reads public X/Twitter posts, media URLs, X Articles, and public user profiles through the [FxTwitter API](https://api.fxtwitter.com) without OAuth or X API quota. The bundled CLI uses only the Python 3 standard library.
 
-## Install
+`ivan-skills` 是一组开源 Agent Skills。`fxtwitter-wrap` 通过 FxTwitter API 读取公开的 X/Twitter 帖子、媒体链接、X 文章和公开用户资料，无需 OAuth，也不占用 X API 配额。
 
-One-line install:
+## Supported Agents & Install
+
+### One-line universal install (`npx skills`)
 
 ```bash
 npx skills add ceoivanthinks/ivan-skills --skill fxtwitter-wrap
 ```
 
-Global install:
+This installer supports 78+ agents, including Claude Code, Codex, Cursor, OpenClaw, and Grok Build. Add `-g` for a global install:
 
 ```bash
 npx skills add ceoivanthinks/ivan-skills --skill fxtwitter-wrap -g
 ```
 
-Install for a specific agent:
+### Codex (CLI / IDE)
+
+```bash
+npx skills add ceoivanthinks/ivan-skills --skill fxtwitter-wrap -a codex
+```
+
+Codex installs the skill to `.agents/skills/fxtwitter-wrap` or `~/.agents/skills/fxtwitter-wrap`. The package includes `agents/openai.yaml`. Invoke it with `$fxtwitter-wrap` or `/skills`.
+
+### ChatGPT & ChatGPT Dots
+
+**ChatGPT Dots** is an always-on agent with its own cloud computer. Paste `https://github.com/ceoivanthinks/ivan-skills` into your Dot and ask it to install `fxtwitter-wrap`, or run this command in its cloud computer:
+
+```bash
+npx skills add ceoivanthinks/ivan-skills --skill fxtwitter-wrap
+```
+
+**ChatGPT (Web / Desktop):** zip the `fxtwitter-wrap/` folder and upload it via **Skills -> Create -> Upload from your computer**, then invoke the skill with `@fxtwitter-wrap`.
+
+### Meta Muse & Muse Code
+
+**Muse Code** reads standard `SKILL.md` files from `.agents/skills/fxtwitter-wrap` and `~/.agents/skills/fxtwitter-wrap`, and also from `~/.claude/skills`. This command works directly:
+
+```bash
+npx skills add ceoivanthinks/ivan-skills --skill fxtwitter-wrap
+```
+
+**Meta Muse:** paste `https://github.com/ceoivanthinks/ivan-skills` into your Muse chat and ask it to install `fxtwitter-wrap`, or paste `fxtwitter-wrap/SKILL.md` directly into the chat.
+
+### Claude Code
 
 ```bash
 npx skills add ceoivanthinks/ivan-skills --skill fxtwitter-wrap -a claude-code
-npx skills add ceoivanthinks/ivan-skills --skill fxtwitter-wrap -a cursor
 ```
 
 Claude Code plugin marketplace:
@@ -34,6 +65,20 @@ Claude Code plugin marketplace:
 ```bash
 /plugin marketplace add ceoivanthinks/ivan-skills
 /plugin install fxtwitter-wrap@ivan-skills
+```
+
+### Cursor / OpenClaw
+
+```bash
+npx skills add ceoivanthinks/ivan-skills --skill fxtwitter-wrap -a cursor
+npx skills add ceoivanthinks/ivan-skills --skill fxtwitter-wrap -a openclaw
+```
+
+### Standalone CLI
+
+```bash
+python3 fxtwitter-wrap/scripts/fxtwitter.py status 2134778081307173318 --json
+python3 fxtwitter-wrap/scripts/fxtwitter.py user elonmusk
 ```
 
 ## Skills
@@ -47,12 +92,15 @@ Claude Code plugin marketplace:
 ```text
 ivan-skills/
 ├── README.md
+├── README.zh-CN.md
 ├── LICENSE
 ├── .gitignore
 ├── .claude-plugin/
 │   └── marketplace.json
 └── fxtwitter-wrap/
     ├── SKILL.md
+    ├── agents/
+    │   └── openai.yaml
     ├── scripts/
     │   └── fxtwitter.py
     ├── references/
