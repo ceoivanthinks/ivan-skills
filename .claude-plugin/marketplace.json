@@ -1,0 +1,21 @@
+{
+  "name": "ivan-skills",
+  "owner": {
+    "name": "Ivan Zheng"
+  },
+  "metadata": {
+    "description": "Open-source Agent Skills and zero-dependency CLI wrappers by Ivan Zheng (@ceoivanthinks)",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "fxtwitter",
+      "description": "Zero-quota public X/Twitter post, X Article, media URL, and profile reader via FxTwitter API CLI without OAuth",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/fxtwitter"
+      ]
+    }
+  ]
+}
